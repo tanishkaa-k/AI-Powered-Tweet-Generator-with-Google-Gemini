@@ -1,0 +1,142 @@
+{
+  "name": "AI-Powered Tweet Generator with Google Gemini",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8f2ac413-ae09-4c3a-9786-d3cad58e14f5",
+      "name": "When clicking Execute",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const hashtags = ['#techtwitter', '#n8n'];\nconst hashtag = hashtags[Math.floor(Math.random() * hashtags.length)];\n\nreturn [{\n  json: {\n    hashtag,\n    topic: 'AI automation and workflow productivity',\n    max_characters: 100\n  }\n}];"
+      },
+      "id": "b8a1dc98-e3f2-4657-8196-a3230a3f1d78",
+      "name": "Prepare Tweet Hashtag",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst response = $input.first().json;\n\n// Extract generated text from Gemini\nconst tweet = response.candidates?.[0]?.content?.parts\n  ?.map(part => part.text || '')\n  .join('')\n  .trim();\n\nif (!tweet) {\n  throw new Error(\n    'Gemini did not return tweet text. Check the HTTP Request output.'\n  );\n}\n\n// Get hashtag and character limit\nconst inputData = $('Prepare Tweet Hashtag').first().json;\n\nconst hashtag = inputData.hashtag;\nconst maxCharacters = inputData.max_characters;\n\n// Validate tweet length\nif (tweet.length > maxCharacters) {\n  return [{\n    json: {\n      tweet,\n      hashtag,\n      character_count: tweet.length,\n      status: \"Needs shortening\",\n      message: \"Tweet exceeds the character limit. Generate again.\"\n    }\n  }];\n}\n\n// Return formatted output\nreturn [{\n  json: {\n    tweet,\n    hashtag,\n    character_count: tweet.length,\n    generated_at: new Date().toISOString(),\n    model: response.modelVersion || 'Gemini'\n  }\n}];\n"
+      },
+      "id": "83cdb43a-c421-429d-8da2-4851f99f0189",
+      "name": "Validate and Format Tweet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "*****************************"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  contents: [{\n    role: \"user\",\n    parts: [{\n      text: \"Write one short tweet about AI automation. Include #n8n. Return only the tweet.\"\n    }]\n  }],\n  generationConfig: {\n    maxOutputTokens: 512,\n    thinkingConfig: {\n      thinkingLevel: \"minimal\"\n    }\n  }\n}) }}\n",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "6d224e5a-f0ee-471d-b62a-9a7b41a36b5b",
+      "name": "Generate Tweet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        464,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking Execute": {
+      "main": [
+        [
+          {
+            "node": "Prepare Tweet Hashtag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Tweet Hashtag": {
+      "main": [
+        [
+          {
+            "node": "Generate Tweet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Tweet": {
+      "main": [
+        [
+          {
+            "node": "Validate and Format Tweet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "14ceff66-65a1-449c-9527-0aa0d5854e8d",
+  "meta": {
+    "instanceId": "*************************************88"
+  },
+  "nodeGroups": [],
+  "id": "xfA6l2RqrBpDQirR",
+  "tags": [
+    {
+      "updatedAt": "2026-12-01T18:51:04.154Z",
+      "createdAt": "2026-12-01T18:51:04.154Z",
+      "id": "XE10vzoTYpbWgBK6",
+      "name": "OpenAI"
+    },
+    {
+      "updatedAt": "2026-12-01T18:51:04.188Z",
+      "createdAt": "2026-12-01T18:51:04.188Z",
+      "id": "T0EVa59iwxhbuKop",
+      "name": "Social Media"
+    },
+    {
+      "updatedAt": "2026-12-01T18:51:04.219Z",
+      "createdAt": "2026-12-01T18:51:04.219Z",
+      "id": "MMkmvGmv6Lklhctd",
+      "name": "AI"
+    }
+  ]
+}
